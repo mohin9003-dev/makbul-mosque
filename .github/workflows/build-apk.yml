@@ -1,27 +1,77 @@
 name: Build APK
-on: [push, workflow_dispatch]
+
+on:
+  push:
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project
+
+      - name: Unzip and patch project
         run: |
+          set -e
           rm -rf build_src
           mkdir -p build_src
-          unzip -o "*.zip" -d build_src
-          sed -i 's/IslamicCalendar(TimeZone\.getTimeZone/IslamicCalendar(android.icu.util.TimeZone.getTimeZone/g' build_src/app/src/main/java/com/makbulmosque/app/IslamicDateHelper.kt
+          ZIP_FILE=$(ls *.zip | head -n 1)
+          unzip -q "$ZIP_FILE" -d build_src
+          ROOT=$(dirname "$(find build_src -name settings.gradle.kts | head -n 1)")
+          echo "$ROOT" > build_root.txt
+
+          sed -i 's|https://ais-[^\\"]*|https://makbul-ali-jame-masjid.ai.studio|g' "$ROOT/app/build.gradle.kts"
+          sed -i 's|IslamicCalendar(TimeZone.getTimeZone(|IslamicCalendar(android.icu.util.TimeZone.getTimeZone(|g' "$ROOT/app/src/main/java/com/makbulmosque/app/IslamicDateHelper.kt"
+
+          python3 - "$ROOT" <<'PY'
+          import os, re, sys
+          root = sys.argv[1]
+
+          mp = os.path.join(root, "app/src/main/AndroidManifest.xml")
+          m = open(mp, encoding="utf-8").read()
+          if 'android:enabled="true"' not in m:
+              m = m.replace('android:name=".MosqueClockWidgetProvider"', 'android:name=".MosqueClockWidgetProvider"\n            android:enabled="true"')
+          m = re.sub(
+              r'(<action android:name="android\.appwidget\.action\.APPWIDGET_UPDATE" />)\s*(<action android:name="com\.makbulmosque\.app\.ACTION_REFRESH_WIDGET" />)',
+              r'\1\n            </intent-filter>\n            <intent-filter>\n                \2',
+              m,
+          )
+          open(mp, "w", encoding="utf-8").write(m)
+
+          ap = os.path.join(root, "app/src/main/java/com/makbulmosque/app/MainActivity.kt")
+          ma = open(ap, encoding="utf-8").read()
+          target = "MosqueClockWidgetProvider.triggerUpdate(this, fetchNetwork = true)"
+          snippet = (
+              target
+              + "\n        try {"
+              + "\n            val awm = android.appwidget.AppWidgetManager.getInstance(this)"
+              + "\n            val comp = android.content.ComponentName(this, MosqueClockWidgetProvider::class.java)"
+              + "\n            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && awm.getAppWidgetIds(comp).isEmpty() && awm.isRequestPinAppWidgetSupported) {"
+              + "\n                awm.requestPinAppWidget(comp, null, null)"
+              + "\n            }"
+              + "\n        } catch (_: Exception) {}"
+          )
+          if "requestPinAppWidget" not in ma and target in ma:
+              ma = ma.replace(target, snippet, 1)
+              open(ap, "w", encoding="utf-8").write(ma)
+          PY
+
       - uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 17
+          distribution: 'temurin'
+          java-version: '17'
+
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.7
+          gradle-version: '8.7'
+
       - name: Build APK
-        working-directory: build_src
-        run: gradle assembleDebug --no-daemon
+        run: |
+          ROOT=$(cat build_root.txt)
+          cd "$ROOT"
+          gradle assembleDebug --no-daemon
+
       - uses: actions/upload-artifact@v4
         with:
           name: makbul-mosque-apk
-          path: build_src/app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
