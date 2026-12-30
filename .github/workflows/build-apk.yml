@@ -21,6 +21,7 @@ jobs:
           echo "$ROOT" > build_root.txt
 
           sed -i 's|https://ais-[^\\"]*|https://makbul-ali-jame-masjid.ai.studio|g' "$ROOT/app/build.gradle.kts"
+          sed -i 's|versionCode = 1|versionCode = 2|g' "$ROOT/app/build.gradle.kts"
           sed -i 's|IslamicCalendar(TimeZone.getTimeZone(|IslamicCalendar(android.icu.util.TimeZone.getTimeZone(|g' "$ROOT/app/src/main/java/com/makbulmosque/app/IslamicDateHelper.kt"
 
           python3 - "$ROOT" <<'PY'
@@ -54,6 +55,348 @@ jobs:
           if "requestPinAppWidget" not in ma and target in ma:
               ma = ma.replace(target, snippet, 1)
               open(ap, "w", encoding="utf-8").write(ma)
+
+          def w(rel, content):
+              p = os.path.join(root, rel)
+              os.makedirs(os.path.dirname(p), exist_ok=True)
+              open(p, "w", encoding="utf-8").write(content.strip() + "\n")
+
+          w("app/src/main/res/drawable/widget_bg_slate.xml", '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <gradient android:angle="135" android:startColor="#F2081220" android:centerColor="#F20C2133" android:endColor="#F2032E22" android:type="linear" />
+              <corners android:radius="24dp" />
+              <stroke android:width="1.2dp" android:color="#7334D399" />
+          </shape>''')
+
+          w("app/src/main/res/drawable/clock_pill_bg.xml", '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#660F172A" />
+              <corners android:radius="11dp" />
+              <stroke android:width="0.9dp" android:color="#6638BDF8" />
+          </shape>''')
+
+          w("app/src/main/res/drawable/prayer_banner_bg.xml", '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <gradient android:angle="0" android:startColor="#40065F46" android:endColor="#330F766E" android:type="linear" />
+              <corners android:radius="13dp" />
+              <stroke android:width="0.9dp" android:color="#6634D399" />
+          </shape>''')
+
+          w("app/src/main/res/drawable/accent_bar.xml", '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <gradient android:angle="270" android:startColor="#34D399" android:endColor="#FCD34D" android:type="linear" />
+              <corners android:radius="3dp" />
+          </shape>''')
+
+          w("app/src/main/res/layout/widget_mosque_clock.xml", '''<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="@drawable/widget_bg_slate"
+              android:gravity="center_vertical"
+              android:orientation="vertical"
+              android:paddingLeft="13dp"
+              android:paddingTop="11dp"
+              android:paddingRight="13dp"
+              android:paddingBottom="11dp">
+
+              <LinearLayout
+                  android:id="@+id/widget_clock_area"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal">
+
+                  <LinearLayout
+                      android:layout_width="3.5dp"
+                      android:layout_height="26dp"
+                      android:layout_marginEnd="7dp"
+                      android:background="@drawable/accent_bar"
+                      android:orientation="vertical" />
+
+                  <LinearLayout
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:gravity="bottom"
+                      android:orientation="horizontal">
+
+                      <TextView
+                          android:id="@+id/tv_hijri_day_month"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:ellipsize="end"
+                          android:maxLines="1"
+                          android:text="২১ রজব"
+                          android:textColor="#67E8F9"
+                          android:textSize="22sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/tv_hijri_year"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginStart="6dp"
+                          android:paddingBottom="1dp"
+                          android:text="১৪৪৮ হি."
+                          android:textColor="#FDE68A"
+                          android:textSize="16.5sp"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginStart="6dp"
+                      android:background="@drawable/clock_pill_bg"
+                      android:gravity="center"
+                      android:orientation="horizontal"
+                      android:paddingLeft="9dp"
+                      android:paddingTop="3dp"
+                      android:paddingRight="9dp"
+                      android:paddingBottom="3dp">
+
+                      <TextClock
+                          android:id="@+id/tc_live_clock"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:format12Hour="hh:mm:ss a"
+                          android:format24Hour="hh:mm:ss a"
+                          android:textColor="#FFFFFF"
+                          android:textSize="19sp"
+                          android:textStyle="bold"
+                          android:timeZone="Asia/Dhaka" />
+                  </LinearLayout>
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="0.8dp"
+                  android:layout_marginTop="6dp"
+                  android:layout_marginBottom="5dp"
+                  android:background="#3394A3B8"
+                  android:orientation="horizontal" />
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal">
+
+                  <LinearLayout
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:orientation="vertical">
+
+                      <TextView
+                          android:id="@+id/tv_arabic_bengali_date"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:ellipsize="end"
+                          android:maxLines="1"
+                          android:text="ইয়াওমুল আরবিআ, ১৫ পৌষ ১৪৩৩"
+                          android:textColor="#F8FAFC"
+                          android:textSize="12.5sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/tv_gregorian_date"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="2dp"
+                          android:ellipsize="end"
+                          android:maxLines="1"
+                          android:text="বুধবার, ৩০ ডিসেম্বর ২০২৬"
+                          android:textColor="#CBD5E1"
+                          android:textSize="12sp" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginStart="8dp"
+                      android:gravity="end"
+                      android:orientation="vertical">
+
+                      <TextView
+                          android:id="@+id/tv_sunrise"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="সূর্যোদয় ০৬:৩২"
+                          android:textColor="#FDE68A"
+                          android:textSize="11.5sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/tv_sunset"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="2dp"
+                          android:text="সূর্যাস্ত ০৫:১৯"
+                          android:textColor="#FDBA74"
+                          android:textSize="11.5sp"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="7dp"
+                  android:background="@drawable/prayer_banner_bg"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingLeft="10dp"
+                  android:paddingTop="5dp"
+                  android:paddingRight="8dp"
+                  android:paddingBottom="5dp">
+
+                  <LinearLayout
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:orientation="vertical">
+
+                      <TextView
+                          android:id="@+id/tv_prayer_main"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:ellipsize="end"
+                          android:maxLines="1"
+                          android:text="ফজর ০৫:১৫AM - ৫:৪৫AM"
+                          android:textColor="#FFFFFF"
+                          android:textSize="13.5sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/tv_prayer_countdown"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="1dp"
+                          android:ellipsize="end"
+                          android:maxLines="1"
+                          android:text="৬ ঘ. ৩৬ মি. বাকি (আগামীকাল)"
+                          android:textColor="#FCD34D"
+                          android:textSize="11.5sp"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginStart="6dp"
+                      android:gravity="center_vertical"
+                      android:orientation="horizontal">
+
+                      <TextView
+                          android:id="@+id/tv_city"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:background="@drawable/city_pill_bg"
+                          android:paddingLeft="8dp"
+                          android:paddingTop="3dp"
+                          android:paddingRight="8dp"
+                          android:paddingBottom="3dp"
+                          android:text="চট্টগ্রাম"
+                          android:textColor="#A7F3D0"
+                          android:textSize="10.5sp"
+                          android:textStyle="bold" />
+
+                      <ImageButton
+                          android:id="@+id/btn_refresh"
+                          android:layout_width="25dp"
+                          android:layout_height="25dp"
+                          android:layout_marginStart="5dp"
+                          android:background="@drawable/shortcut_bg"
+                          android:contentDescription="রিফ্রেশ"
+                          android:padding="5dp"
+                          android:scaleType="fitCenter"
+                          android:src="@drawable/ic_refresh" />
+                  </LinearLayout>
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="7dp"
+                  android:gravity="center"
+                  android:orientation="horizontal">
+
+                  <ImageButton
+                      android:id="@+id/shortcut_prayer"
+                      android:layout_width="0dp"
+                      android:layout_height="36dp"
+                      android:layout_marginEnd="5dp"
+                      android:layout_weight="1"
+                      android:background="@drawable/shortcut_bg"
+                      android:contentDescription="নামাজের সময়সূচি"
+                      android:padding="7.5dp"
+                      android:scaleType="fitCenter"
+                      android:src="@drawable/ic_clock" />
+
+                  <ImageButton
+                      android:id="@+id/shortcut_hijri"
+                      android:layout_width="0dp"
+                      android:layout_height="36dp"
+                      android:layout_marginEnd="5dp"
+                      android:layout_weight="1"
+                      android:background="@drawable/shortcut_bg"
+                      android:contentDescription="আরবি মাস ও ফাতেহা"
+                      android:padding="7.5dp"
+                      android:scaleType="fitCenter"
+                      android:src="@drawable/ic_moon" />
+
+                  <ImageButton
+                      android:id="@+id/shortcut_staff"
+                      android:layout_width="0dp"
+                      android:layout_height="36dp"
+                      android:layout_marginEnd="5dp"
+                      android:layout_weight="1"
+                      android:background="@drawable/shortcut_bg"
+                      android:contentDescription="খেদমতগার"
+                      android:padding="7.5dp"
+                      android:scaleType="fitCenter"
+                      android:src="@drawable/ic_users" />
+
+                  <ImageButton
+                      android:id="@+id/shortcut_salary"
+                      android:layout_width="0dp"
+                      android:layout_height="36dp"
+                      android:layout_marginEnd="5dp"
+                      android:layout_weight="1"
+                      android:background="@drawable/shortcut_bg"
+                      android:contentDescription="বেতন বিবরণী"
+                      android:padding="7.5dp"
+                      android:scaleType="fitCenter"
+                      android:src="@drawable/ic_wallet" />
+
+                  <ImageButton
+                      android:id="@+id/shortcut_accounts"
+                      android:layout_width="0dp"
+                      android:layout_height="36dp"
+                      android:layout_marginEnd="5dp"
+                      android:layout_weight="1"
+                      android:background="@drawable/shortcut_bg"
+                      android:contentDescription="মাসিক হিসাব"
+                      android:padding="7.5dp"
+                      android:scaleType="fitCenter"
+                      android:src="@drawable/ic_coins" />
+
+                  <ImageButton
+                      android:id="@+id/shortcut_notices"
+                      android:layout_width="0dp"
+                      android:layout_height="36dp"
+                      android:layout_weight="1"
+                      android:background="@drawable/shortcut_bg"
+                      android:contentDescription="নোটিশ"
+                      android:padding="7.5dp"
+                      android:scaleType="fitCenter"
+                      android:src="@drawable/ic_megaphone" />
+
+              </LinearLayout>
+          </LinearLayout>''')
           PY
 
       - uses: actions/setup-java@v4
