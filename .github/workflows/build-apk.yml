@@ -10,6 +10,7 @@ jobs:
           rm -rf build_src
           mkdir -p build_src
           unzip -o "*.zip" -d build_src
+          sed -i 's/IslamicCalendar(TimeZone\.getTimeZone/IslamicCalendar(android.icu.util.TimeZone.getTimeZone/g' build_src/app/src/main/java/com/makbulmosque/app/IslamicDateHelper.kt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
